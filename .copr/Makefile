@@ -1,8 +1,6 @@
-spec ?= telegram-desktop.spec
 outdir ?= $(CURDIR)
 
 package_dir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
-spec_file := $(or $(strip $(spec)),telegram-desktop.spec)
 
 .PHONY: srpm
 srpm:
@@ -13,11 +11,17 @@ srpm:
 	        break; \
 	    fi; \
 	done
+
+# Copr passes the checkout directory as spec when the Spec File field is empty.
 	@set -eu; \
+	spec_file="$(strip $(spec))"; \
+	if [ -z "$$spec_file" ] || [ -d "$$spec_file" ]; then \
+	    spec_file="$(package_dir)/telegram-desktop.spec"; \
+	fi; \
 	mkdir -p "$(outdir)"; \
 	topdir=$$(mktemp -d "$$(realpath -- "$(outdir)")/.telegram-srpm.XXXXXX"); \
 	trap 'rm -rf -- "$$topdir"' EXIT; \
-	version=$$(rpmspec -q --srpm --qf '%{version}' "$(spec_file)"); \
+	version=$$(rpmspec -q --srpm --qf '%{version}' "$$spec_file"); \
 	python3 "$(package_dir)/download-sources.py" --version "$$version" --sourcedir "$$topdir/SOURCES"; \
-	rpmbuild -bs --nodeps --define "_topdir $$topdir" "$(spec_file)"; \
+	rpmbuild -bs --nodeps --define "_topdir $$topdir" "$$spec_file"; \
 	mv -- "$$topdir"/SRPMS/*.src.rpm "$(outdir)/"
