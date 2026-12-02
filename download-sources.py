@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the pinned sources during rpmbuild %prep in a networked Copr chroot."""
+"""Prepare verified, offline build inputs for the Telegram Desktop SRPM."""
 
 import argparse
 import concurrent.futures
@@ -11,6 +11,9 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+
+
+PACKAGING_ROOT = Path(__file__).resolve().parent
 
 
 def sha256(path):
@@ -68,10 +71,44 @@ def extract(source, archive, builddir, cache):
         extracted = staging / prefix
         if not extracted.is_dir():
             raise RuntimeError(f"Missing archive root: {prefix}")
-        # Keep the directory created by %setup: it is the prep shell's cwd.
         target.mkdir(parents=True, exist_ok=True)
         for child in extracted.iterdir():
             child.replace(target / child.name)
+
+
+def prune_release(mainroot):
+    third_party = mainroot / "Telegram/ThirdParty"
+    # These libraries and integrations are supplied by Fedora or disabled.
+    system_libraries = (
+        "QR", "expected", "fcitx-qt5", "fcitx5-qt", "hime", "hunspell",
+        "jemalloc", "kimageformats", "libcbor", "libfido2", "lz4", "nimf",
+        "range-v3", "xxHash",
+    )
+    widget_sandbox = third_party / "widget-sandbox"
+    directories = [
+        *(third_party / name for name in system_libraries),
+        mainroot / "cmake/win_directx_helper/modules",
+        widget_sandbox / "packages/quickjs-wasm/dist",
+    ]
+    for path in directories:
+        if path.is_dir():
+            shutil.rmtree(path)
+    # The Linux helper builds Nova from source. These are mobile/browser assets.
+    for pattern in ("*/android/gradle/wrapper/gradle-wrapper.jar", "packages/*/**/WidgetJS/*.qbc"):
+        for path in widget_sandbox.glob(pattern):
+            path.unlink()
+
+
+def pack(destination, directory, *entries):
+    subprocess.run(
+        [
+            "tar", "--sort=name", "--format=gnu", "--mtime=@0",
+            "--owner=0", "--group=0", "--numeric-owner",
+            "--use-compress-program=zstd -T1 -10", "-cf", str(destination),
+            "-C", str(directory), "--", *entries,
+        ],
+        check=True,
+    )
 
 
 def verify_vendor(rustroot):
@@ -90,11 +127,19 @@ def verify_vendor(rustroot):
 
 def collect_licenses(rustroot, mainroot):
     destination = mainroot / "licenses-rust"
-    components = [rustroot / "tlottie", rustroot / "wallet-engine"]
+    third_party = mainroot / "Telegram/ThirdParty"
+    components = [
+        rustroot / "tlottie", rustroot / "wallet-engine",
+        third_party / "twidget", third_party / "twidget/litehtml",
+        third_party / "widget-sandbox", third_party / "nova-safe",
+        third_party / "nova-safe/oxc", third_party / "nova-safe/num-bigint",
+        third_party / "nova-safe/num-traits", third_party / "nova-safe/regress",
+        third_party / "nova-safe/unicode-normalization",
+    ]
     components.extend(sorted((rustroot / "vendor").iterdir()))
     for component in components:
         for source in component.iterdir():
-            if source.name.upper().startswith(("LICENSE", "COPYING", "NOTICE")):
+            if source.name.upper().startswith(("LICENSE", "COPYING", "NOTICE", "THIRD_PARTY_NOTICES")):
                 target = destination / component.name / source.name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if source.is_dir():
@@ -103,52 +148,35 @@ def collect_licenses(rustroot, mainroot):
                     shutil.copy2(source, target)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", required=True, type=Path)
-    parser.add_argument("--builddir", required=True, type=Path)
-    parser.add_argument("--lockfile", required=True, type=Path)
-    parser.add_argument("--bindgen-lockfile", required=True, type=Path)
-    parser.add_argument("--cargo-manifest", required=True, type=Path)
-    parser.add_argument("--version", required=True)
-    args = parser.parse_args()
-
-    manifest = json.loads(args.manifest.read_text())
-    if manifest["version"] != args.version:
-        raise RuntimeError("SPEC version and source manifest version differ")
-    builddir = args.builddir.resolve()
-    builddir.mkdir(parents=True, exist_ok=True)
-    cache = builddir / "download-cache"
-    cache.mkdir(exist_ok=True)
-    sources = [*manifest["archives"], manifest["wallet_patch"]]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda source: download(source, cache), sources))
-    # The manifest orders parent trees before their submodule trees.
-    for source in manifest["archives"]:
-        extract(source, cache / source["filename"], builddir, cache)
-
-    rustroot = builddir / f"tdesktop-rust-{args.version}"
-    mainroot = builddir / f"tdesktop-{args.version}-full"
-    patch = cache / manifest["wallet_patch"]["filename"]
+def vendor_rust(mainroot, patch, workdir):
+    rustroot = mainroot / "tdesktop-rust"
     subprocess.run(
-        ["patch", "--batch", "--fuzz=0", "--no-backup-if-mismatch",
+        ["patch", "--batch", "--forward", "--quiet", "--fuzz=0", "--no-backup-if-mismatch",
          "-d", str(rustroot / "wallet-engine"), "-p1", "-i", str(patch)],
         check=True,
     )
+    for example in rustroot.glob("*/examples/android/gradle/wrapper/gradle-wrapper.jar"):
+        example.unlink()
+    for example in (rustroot / "tlottie/examples/web").glob("*.wasm"):
+        example.unlink()
     umbrella = rustroot / "tdesktop_rust"
     (umbrella / "src").mkdir(parents=True)
-    shutil.copy2(args.cargo_manifest, umbrella / "Cargo.toml")
+    shutil.copy2(PACKAGING_ROOT / "tdesktop-rust-Cargo.toml", umbrella / "Cargo.toml")
     (umbrella / "src/lib.rs").write_text("pub use ::tlottie;\npub use ::wallet_engine;\n")
-    lockfiles = [
-        (args.lockfile, umbrella / "Cargo.lock"),
-        (args.bindgen_lockfile, rustroot / "wallet-engine/bindgen/cpp/Cargo.lock"),
+    bindgen = rustroot / "wallet-engine/bindgen/cpp"
+    widget = mainroot / "Telegram/ThirdParty/twidget/rust"
+    shutil.copy2(PACKAGING_ROOT / "tdesktop-rust-Cargo.lock", umbrella / "Cargo.lock")
+    shutil.copy2(PACKAGING_ROOT / "wallet-engine-cpp-Cargo.lock", bindgen / "Cargo.lock")
+
+    cargo_manifests = [
+        umbrella / "Cargo.toml", bindgen / "bindgen/Cargo.toml", widget / "Cargo.toml",
     ]
-    for source, destination in lockfiles:
-        shutil.copy2(source, destination)
+    lockfiles = {root / "Cargo.lock": (root / "Cargo.lock").read_bytes()
+                 for root in (umbrella, bindgen, widget)}
 
     environment = os.environ.copy()
     environment.update({
-        "CARGO_HOME": str(builddir / "cargo-home"),
+        "CARGO_HOME": str(workdir / "cargo-home"),
         "CARGO_NET_OFFLINE": "false",
         "CARGO_NET_RETRY": "5",
         "CARGO_HTTP_TIMEOUT": "180",
@@ -156,29 +184,69 @@ def main():
     })
     subprocess.run(
         ["cargo", "vendor", "--locked", "--versioned-dirs",
-         "--manifest-path", "tdesktop_rust/Cargo.toml",
-         "--sync", "wallet-engine/bindgen/cpp/bindgen/Cargo.toml", "vendor"],
-        cwd=rustroot, env=environment, check=True, stdout=subprocess.DEVNULL,
+         "--manifest-path", str(cargo_manifests[0]),
+         "--sync", str(cargo_manifests[1]), "--sync", str(cargo_manifests[2]),
+         str(rustroot / "vendor")],
+        cwd=mainroot, env=environment, check=True, stdout=subprocess.DEVNULL,
     )
-    for source, destination in lockfiles:
-        if source.read_bytes() != destination.read_bytes():
-            raise RuntimeError(f"Cargo changed a pinned lockfile: {destination}")
-    (rustroot / ".cargo").mkdir(exist_ok=True)
-    (rustroot / ".cargo/config.toml").write_text(
+    # This parent config is also discovered from CMake's widget build directory.
+    (mainroot / ".cargo").mkdir()
+    (mainroot / ".cargo/config.toml").write_text(
         '[source.crates-io]\nreplace-with = "vendored-sources"\n\n'
-        '[source.vendored-sources]\ndirectory = "vendor"\n\n'
+        '[source.vendored-sources]\ndirectory = "tdesktop-rust/vendor"\n\n'
         '[net]\noffline = true\n'
     )
+    environment["CARGO_HOME"] = str(workdir / "cargo-offline-check")
     environment["CARGO_NET_OFFLINE"] = "true"
-    for cargo_manifest in ["tdesktop_rust/Cargo.toml", "wallet-engine/bindgen/cpp/bindgen/Cargo.toml"]:
+    for cargo_manifest in cargo_manifests:
         subprocess.run(
-            ["cargo", "metadata", "--locked", "--offline", "--no-deps",
-             "--format-version", "1", "--manifest-path", cargo_manifest],
-            cwd=rustroot, env=environment, check=True, stdout=subprocess.DEVNULL,
+            ["cargo", "metadata", "--locked", "--offline",
+             "--format-version", "1", "--manifest-path", str(cargo_manifest)],
+            cwd=mainroot, env=environment, check=True, stdout=subprocess.DEVNULL,
         )
+    for path, contents in lockfiles.items():
+        if path.read_bytes() != contents:
+            raise RuntimeError(f"Cargo changed a pinned lockfile: {path}")
     verify_vendor(rustroot)
     collect_licenses(rustroot, mainroot)
-    print(f"Prepared Telegram {args.version} and all bundled build dependencies", flush=True)
+
+
+def prepare_sources(manifest, sourcedir, workdir):
+    cache = workdir / "downloads"
+    cache.mkdir()
+    release, *dependencies = manifest["archives"]
+    patch = manifest["wallet_patch"]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda source: download(source, cache), [release, *dependencies, patch]))
+
+    extract(release, cache / release["filename"], workdir, cache)
+    mainroot = workdir / release["directory"]
+    prune_release(mainroot)
+    pack(sourcedir / f"{mainroot.name}.tar.zst", workdir, mainroot.name)
+
+    # The manifest orders the tg_owt archive before its submodule archives.
+    for source in dependencies:
+        extract(source, cache / source["filename"], workdir, cache)
+    vendor_rust(mainroot, cache / patch["filename"], workdir)
+    pack(sourcedir / f"tdesktop-{manifest['version']}-build-deps.tar.zst", mainroot,
+         "Telegram/ThirdParty/tg_owt", "tdesktop-rust", ".cargo", "licenses-rust")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sourcedir", required=True, type=Path)
+    parser.add_argument("--version", required=True)
+    args = parser.parse_args()
+
+    manifest_path = PACKAGING_ROOT / f"sources-{args.version}.json"
+    manifest = json.loads(manifest_path.read_text())
+    if manifest["version"] != args.version:
+        raise RuntimeError("SPEC version and source manifest version differ")
+    sourcedir = args.sourcedir.resolve()
+    sourcedir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="telegram-sources-", dir=sourcedir.parent) as tmp:
+        prepare_sources(manifest, sourcedir, Path(tmp))
+    shutil.copy2(manifest_path, sourcedir / manifest_path.name)
 
 
 if __name__ == "__main__":
