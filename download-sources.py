@@ -58,14 +58,17 @@ def extract(source, archive, builddir, cache):
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise RuntimeError(f"Refusing to overwrite a nonempty source tree: {target}")
     prefix = PurePosixPath(source["archive_prefix"])
+    excluded = [prefix / path for path in source.get("exclude", [])]
     with tempfile.TemporaryDirectory(prefix="extract-", dir=cache) as directory:
         staging = Path(directory)
         with tarfile.open(archive, "r:gz") as stream:
-            members = stream.getmembers()
-            for member in members:
+            members = []
+            for member in stream.getmembers():
                 name = PurePosixPath(member.name)
                 if not name.is_relative_to(prefix) or ".." in name.parts:
                     raise RuntimeError(f"Unexpected archive path: {member.name}")
+                if not any(name.is_relative_to(path) for path in excluded):
+                    members.append(member)
             # data_filter checks links and rejects devices and escaping paths.
             stream.extractall(staging, members=members, filter="data")
         extracted = staging / prefix
@@ -129,7 +132,8 @@ def collect_licenses(rustroot, mainroot):
     destination = mainroot / "licenses-rust"
     third_party = mainroot / "Telegram/ThirdParty"
     components = [
-        rustroot / "tlottie", rustroot / "wallet-engine",
+        rustroot / "tlottie", rustroot / "wallet-engine", rustroot / "tinyasr",
+        rustroot / "tinylid", rustroot / "tmath", rustroot / "tmarkdown",
         third_party / "twidget", third_party / "twidget/litehtml",
         third_party / "widget-sandbox", third_party / "nova-safe",
         third_party / "nova-safe/oxc", third_party / "nova-safe/num-bigint",
@@ -146,6 +150,8 @@ def collect_licenses(rustroot, mainroot):
                     shutil.copytree(source, target, dirs_exist_ok=True)
                 else:
                     shutil.copy2(source, target)
+    shutil.copytree(rustroot / "tmath/replay/fonts/licences",
+                    destination / "tmath/font-licences")
 
 
 def vendor_rust(mainroot, patch, workdir):
@@ -162,7 +168,14 @@ def vendor_rust(mainroot, patch, workdir):
     umbrella = rustroot / "tdesktop_rust"
     (umbrella / "src").mkdir(parents=True)
     shutil.copy2(PACKAGING_ROOT / "tdesktop-rust-Cargo.toml", umbrella / "Cargo.toml")
-    (umbrella / "src/lib.rs").write_text("pub use ::tlottie;\npub use ::wallet_engine;\n")
+    (umbrella / "src/lib.rs").write_text(
+        "pub use ::tlottie;\n"
+        "pub use ::wallet_engine;\n"
+        "pub use ::tinyasr;\n"
+        "pub use ::tinylid;\n"
+        "pub use ::tmath_c;\n"
+        "pub use ::tmarkdown_c;\n"
+    )
     bindgen = rustroot / "wallet-engine/bindgen/cpp"
     widget = mainroot / "Telegram/ThirdParty/twidget/rust"
     shutil.copy2(PACKAGING_ROOT / "tdesktop-rust-Cargo.lock", umbrella / "Cargo.lock")

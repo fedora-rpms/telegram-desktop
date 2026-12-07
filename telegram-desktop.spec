@@ -4,13 +4,13 @@
 
 %global appname tdesktop
 
-%global owt_ver git20261122
+%global owt_ver git20261201
 
 # Reducing debuginfo verbosity...
 %global optflags %(echo %{optflags} | sed 's/-g /-g1 /')
 
 Name: telegram-desktop
-Version: 7.4.7
+Version: 7.5.1
 Release: 1%{?dist}
 
 # Application and 3rd-party modules licensing:
@@ -18,14 +18,15 @@ Release: 1%{?dist}
 # * tg_owt - BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND MIT AND LicenseRef-Fedora-Public-Domain -- vendored, static;
 # * tlottie - MIT -- static Rust animation renderer (replaces rlottie);
 # * wallet-engine - MIT OR Apache-2.0 -- static Rust wallet implementation;
+# * tinyasr - GPL-3.0-or-later -- static speech recognition;
+# * tmath and tmarkdown - MIT -- static Rust formula and Markdown renderers;
+# * tmath embeds TeX fonts under OFL-1.1, Knuth-CTAN and the doublestroke license;
 # * twidget and litehtml - BSD-3-Clause -- widget renderer and bindings;
 # * nova-safe and its Rust dependencies include MPL-2.0 and Unicode licenses;
 # * Rust crates also include Unicode-3.0 and MPL-2.0 components;
 # * zxcvbn-c - MIT -- bundled password strength estimator;
 # * cld3  - Apache-2.0 -- static dependency;
-# * cmark-gfm - BSD-2-Clause AND MIT -- static dependency (not packaged in Fedora);
 # * libprisma - MIT -- static dependency (syntax highlighting);
-# * MicroTeX - MIT -- static dependency (math rendering);
 # * TooManyCooks - BSL-1.0 -- header-only crl threading backend (bundled);
 # * qt_functions.cpp - LGPL-3.0-only -- build-time dependency;
 # * open-sans-fonts  - Apache-2.0 -- bundled font;
@@ -33,7 +34,8 @@ Release: 1%{?dist}
 # NOTE: libfido2 (BSD-2-Clause) + libcbor (MIT) are UNBUNDLED here -> system libs.
 # NOTE: MPL-1.1 is carried over from the original spec; the mapped component is
 #       unverified -- review before any submission.
-License: GPL-3.0-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND MIT AND LicenseRef-Fedora-Public-Domain AND LGPL-2.1-or-later AND MPL-1.1 AND MPL-2.0 AND LGPL-3.0-only AND OFL-1.1 AND BSL-1.0 AND Unicode-3.0
+# The pinned tinylid repository does not include a license notice.
+License: GPL-3.0-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND MIT AND LicenseRef-Fedora-Public-Domain AND LGPL-2.1-or-later AND MPL-1.1 AND MPL-2.0 AND LGPL-3.0-only AND OFL-1.1 AND BSL-1.0 AND Unicode-3.0 AND Knuth-CTAN AND LicenseRef-DoubleStroke
 URL: https://github.com/telegramdesktop/%{appname}
 Summary: Telegram Desktop official messaging app
 
@@ -102,7 +104,7 @@ BuildRequires: pkgconfig(libswresample)
 BuildRequires: pkgconfig(libswscale)
 BuildRequires: pkgconfig(libxxhash)
 BuildRequires: pkgconfig(opus)
-# Pango is the default Linux text rendering backend in 7.4.x.
+# Pango is the default Linux text rendering backend.
 BuildRequires: pkgconfig(pangocairo)
 BuildRequires: pkgconfig(pangoft2)
 BuildRequires: pkgconfig(rnnoise)
@@ -135,7 +137,7 @@ BuildRequires: qt6-qtbase-private-devel
 BuildRequires: qt6-qtbase-static
 # Provides /usr/bin/qsb-qt6; shaders are compiled from source at build time.
 BuildRequires: qt6-qtshadertools
-# wallet-engine declares this minimum supported Rust version.
+# The upstream release recipe pins this Rust version.
 BuildRequires: rust >= 1.96.1
 BuildRequires: zstd
 
@@ -188,18 +190,20 @@ Provides: telegram%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 Provides: bundled(tg_owt) = 0~%{owt_ver}
 Provides: bundled(abseil-cpp)
 Provides: bundled(libyuv)
-Provides: bundled(crc32c)
 Provides: bundled(libsrtp)
+Provides: bundled(sframe) = 0~git6a37f061
 Provides: bundled(usrsctp)
 Provides: bundled(cld3) = 3.0.13~gitb48dc46
-Provides: bundled(cmark-gfm)
 Provides: bundled(libprisma)
-Provides: bundled(microtex)
 Provides: bundled(open-sans-fonts) = 1.10
 Provides: bundled(plasma-wayland-protocols) = 1.6.0
 Provides: bundled(tdesktop-rust) = %{version}
 Provides: bundled(tlottie) = 1.0.6
 Provides: bundled(wallet-engine) = 0.0.7
+Provides: bundled(tinyasr) = 0.1.0
+Provides: bundled(tinylid) = 0.1.0
+Provides: bundled(tmath) = 0.1.0
+Provides: bundled(tmarkdown) = 0.1.0
 Provides: bundled(twidget)
 Provides: bundled(widget-sandbox)
 Provides: bundled(nova-safe)
@@ -220,10 +224,11 @@ channels for broadcasting to unlimited audiences.
 
 %prep
 %setup -q -n %{appname}-%{version}-full -a 1
+cp -p Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/LICENSE LICENSE.sframe
 
 %build
-# 1) Build one Rust static library for BOTH tlottie and wallet-engine.
-# Two independent Rust staticlibs would duplicate the Rust runtime symbols.
+# 1) Build the Rust components into one static library to avoid duplicate
+# Rust runtime symbols. The cdylib supplies metadata for wallet bindgen.
 # The bundled Cargo config is shared by this library and the widget helper.
 export CARGO_HOME=%{_builddir}/cargo-home
 export CARGO_TARGET_DIR=%{_builddir}/tdesktop-rust-target
@@ -237,6 +242,15 @@ install -Dpm 0644 %{_builddir}/tdesktop-rust-target/release/libtdesktop_rust.a \
     %{_builddir}/local/lib/libtdesktop_rust.a
 install -Dpm 0644 ../tlottie/include/tlottie.h \
     %{_builddir}/local/include/tlottie/tlottie.h
+install -Dpm 0644 ../tinyasr/include/tinyasr.h \
+    %{_builddir}/local/include/tinyasr/tinyasr.h
+install -Dpm 0644 ../tinylid/include/tinylid.h \
+    %{_builddir}/local/include/tinylid/tinylid.h
+install -Dpm 0644 ../tmath/include/tmath.h \
+    %{_builddir}/local/include/tmath/tmath.h
+cp -a ../tmath/replay/. %{_builddir}/local/include/tmath/
+install -Dpm 0644 ../tmarkdown/include/tmarkdown.h \
+    %{_builddir}/local/include/tmarkdown/tmarkdown.h
 # The cdylib is a build-time input for UniFFI, not an installed library.
 cargo run --locked --offline --release \
     --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
@@ -245,7 +259,7 @@ cargo run --locked --offline --release \
 
 # 2) Build the vendored tg_owt into the same local prefix.
 #    PACKAGED_BUILD=ON => links system ffmpeg/openssl/opus/vpx/openh264 etc.,
-#    uses tg_owt's own bundled submodules (abseil, libyuv, crc32c, ...).
+#    uses tg_owt's own bundled submodules (Abseil, libyuv, libsrtp, SFrame).
 mkdir -p %{_builddir}/local %{_builddir}/tg_owt-build
 cd %{_builddir}/tg_owt-build
 cmake -G Ninja %{_builddir}/%{appname}-%{version}-full/Telegram/ThirdParty/tg_owt \
@@ -289,7 +303,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 
 %files
 %doc README.md changelog.txt
-%license LICENSE LEGAL
+%license LICENSE LEGAL LICENSE.sframe
 %license licenses-rust Telegram/ThirdParty/zxcvbn/LICENSE.txt
 %{_bindir}/Telegram
 %dir %{_libexecdir}/TelegramDesktop
@@ -301,6 +315,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_metainfodir}/*.metainfo.xml
 
 %changelog
+* Mon Dec 07 2026 Vertigo.Red <43450651+vertigo-red@users.noreply.github.com> - 7.5.1-1
+- Update to Telegram Desktop 7.5.1 and the release-pinned tg_owt and SFrame.
+- Add TinyASR, TinyLID, tmath and tmarkdown to the offline Rust build.
+- Include the tmath Qt replay sources, font resources and license notices.
+
 * Wed Dec 02 2026 Vertigo.Red <43450651+vertigo-red@users.noreply.github.com> - 7.4.7-1
 - Update to Telegram Desktop 7.4.7 and the release-pinned tg_owt and wallet patch.
 - Assemble a self-contained SRPM with the Copr make srpm method and verify

@@ -1467,7 +1467,11 @@ checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 name = "tdesktop_rust"
 version = "0.1.0"
 dependencies = [
+ "tinyasr",
+ "tinylid",
  "tlottie",
+ "tmarkdown-c",
+ "tmath-c",
  "wallet-engine",
 ]
 
@@ -1514,6 +1518,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tinyasr"
+version = "0.1.0"
+
+[[package]]
+name = "tinylid"
+version = "0.1.0"
+
+[[package]]
 name = "tinystr"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1526,6 +1538,28 @@ dependencies = [
 [[package]]
 name = "tlottie"
 version = "1.0.6"
+
+[[package]]
+name = "tmarkdown"
+version = "0.1.0"
+
+[[package]]
+name = "tmarkdown-c"
+version = "0.1.0"
+dependencies = [
+ "tmarkdown",
+]
+
+[[package]]
+name = "tmath"
+version = "0.1.0"
+
+[[package]]
+name = "tmath-c"
+version = "0.1.0"
+dependencies = [
+ "tmath",
+]
 
 [[package]]
 name = "toml"

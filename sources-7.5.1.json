@@ -1,0 +1,127 @@
+{
+  "version": "7.5.1",
+  "archives": [
+    {
+      "name": "tdesktop",
+      "filename": "tdesktop-7.5.1-full.tar.gz",
+      "url": "https://github.com/telegramdesktop/tdesktop/releases/download/v7.5.1/tdesktop-7.5.1-full.tar.gz",
+      "sha256": "deb041a4f4c7cbec5086699a451b80aef55ce11d68f031c0ddd2c5bb51d7700b",
+      "archive_prefix": "tdesktop-7.5.1-full",
+      "directory": "tdesktop-7.5.1-full",
+      "revision": "ba156448df18114601c1ede75cfc7a654a553ed1"
+    },
+    {
+      "name": "tg_owt",
+      "filename": "tg_owt.tar.gz",
+      "url": "https://codeload.github.com/desktop-app/tg_owt/tar.gz/a9aea5d1b0bb02a9646941906d671186e9b8bace",
+      "sha256": "424ef9984029607ad11a5d7b857b0be0b8fab31c97e2216fd3f9ffcad18f3704",
+      "archive_prefix": "tg_owt-a9aea5d1b0bb02a9646941906d671186e9b8bace",
+      "directory": "tdesktop-7.5.1-full/Telegram/ThirdParty/tg_owt",
+      "revision": "a9aea5d1b0bb02a9646941906d671186e9b8bace"
+    },
+    {
+      "name": "abseil-cpp",
+      "filename": "abseil-cpp.tar.gz",
+      "url": "https://codeload.github.com/abseil/abseil-cpp/tar.gz/2065f4ded0558c6f89fee67c8e5228feb4eb960e",
+      "sha256": "7f4240fe135c0b0dcdd2efa664f1393b1da7e25031e17560515f452182aa0c5e",
+      "archive_prefix": "abseil-cpp-2065f4ded0558c6f89fee67c8e5228feb4eb960e",
+      "directory": "tdesktop-7.5.1-full/Telegram/ThirdParty/tg_owt/src/third_party/abseil-cpp",
+      "revision": "2065f4ded0558c6f89fee67c8e5228feb4eb960e"
+    },
+    {
+      "name": "libsrtp",
+      "filename": "libsrtp.tar.gz",
+      "url": "https://codeload.github.com/cisco/libsrtp/tar.gz/24b3bf8f19b6f5ab4cd2bcceb4f4064efca86fd5",
+      "sha256": "063478e368d7cd13d04a908d152a46f90bfa728c4b324be6d413b0b92728207c",
+      "archive_prefix": "libsrtp-24b3bf8f19b6f5ab4cd2bcceb4f4064efca86fd5",
+      "directory": "tdesktop-7.5.1-full/Telegram/ThirdParty/tg_owt/src/third_party/libsrtp",
+      "revision": "24b3bf8f19b6f5ab4cd2bcceb4f4064efca86fd5"
+    },
+    {
+      "name": "libyuv",
+      "filename": "libyuv.tar.gz",
+      "url": "https://codeload.github.com/lemenkov/libyuv/tar.gz/1e2e3a35993609da1d89ac170b907719d555f4b3",
+      "sha256": "f335d89dbd544f6016fc43aea7521df225fa4e51f152032bd1d70f56536483bd",
+      "archive_prefix": "libyuv-1e2e3a35993609da1d89ac170b907719d555f4b3",
+      "directory": "tdesktop-7.5.1-full/Telegram/ThirdParty/tg_owt/src/third_party/libyuv",
+      "revision": "1e2e3a35993609da1d89ac170b907719d555f4b3"
+    },
+    {
+      "name": "sframe",
+      "filename": "sframe.tar.gz",
+      "url": "https://codeload.github.com/cisco/sframe/tar.gz/6a37f061f4eda0c6594c91ecf99b5ff498c8c124",
+      "sha256": "91528ae4a8dbb2c39915b5335d8d382d4daa8e41961da20341955992090dc388",
+      "archive_prefix": "sframe-6a37f061f4eda0c6594c91ecf99b5ff498c8c124",
+      "directory": "tdesktop-7.5.1-full/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src",
+      "revision": "6a37f061f4eda0c6594c91ecf99b5ff498c8c124"
+    },
+    {
+      "name": "tlottie",
+      "filename": "tlottie.tar.gz",
+      "url": "https://codeload.github.com/dkaraush/tlottie/tar.gz/92df98dc209bc39b1e567ec74a8c86a0af5239de",
+      "sha256": "7855c45912e59c51fbc530af5e849d6867e52e4d64a0117815add728e5cbee92",
+      "archive_prefix": "tlottie-92df98dc209bc39b1e567ec74a8c86a0af5239de",
+      "directory": "tdesktop-7.5.1-full/tdesktop-rust/tlottie",
+      "revision": "92df98dc209bc39b1e567ec74a8c86a0af5239de"
+    },
+    {
+      "name": "wallet-engine",
+      "filename": "wallet-engine.tar.gz",
+      "url": "https://codeload.github.com/i582/wallet-engine/tar.gz/e59e0d89d7ee90c388bf36e3334c5b276f396697",
+      "sha256": "45d22ed481dc4fab07390abfa811c095c424e11c745e87b9d0d27b40efa17da2",
+      "archive_prefix": "wallet-engine-e59e0d89d7ee90c388bf36e3334c5b276f396697",
+      "directory": "tdesktop-7.5.1-full/tdesktop-rust/wallet-engine",
+      "revision": "e59e0d89d7ee90c388bf36e3334c5b276f396697"
+    },
+    {
+      "name": "tinyasr",
+      "filename": "tinyasr.tar.gz",
+      "url": "https://codeload.github.com/dkaraush/tinyasr/tar.gz/e034289132667fa8e87dd8d474a4dc59d447b2dc",
+      "sha256": "b0ca3f4a787a39148e3f8552828f8177ed2af672defc4ba8d7cd025bc4fa83a2",
+      "archive_prefix": "tinyasr-e034289132667fa8e87dd8d474a4dc59d447b2dc",
+      "directory": "tdesktop-7.5.1-full/tdesktop-rust/tinyasr",
+      "revision": "e034289132667fa8e87dd8d474a4dc59d447b2dc",
+      "exclude": [
+        "models",
+        "web"
+      ]
+    },
+    {
+      "name": "tinylid",
+      "filename": "tinylid.tar.gz",
+      "url": "https://codeload.github.com/dkaraush/tinylid/tar.gz/dc720ee2289ff0cbf5959a888294be1b928ac072",
+      "sha256": "3022b6d7f279ac760235d3b616d6c47359a6ebc1b87ee48837470991cd526520",
+      "archive_prefix": "tinylid-dc720ee2289ff0cbf5959a888294be1b928ac072",
+      "directory": "tdesktop-7.5.1-full/tdesktop-rust/tinylid",
+      "revision": "dc720ee2289ff0cbf5959a888294be1b928ac072",
+      "exclude": [
+        "tinylid.bin.gz"
+      ]
+    },
+    {
+      "name": "tmath",
+      "filename": "tmath.tar.gz",
+      "url": "https://codeload.github.com/desktop-app/tmath/tar.gz/07d318749f99f6fb876d94191fb816595eb32eb3",
+      "sha256": "1d766ae406eb0499f0dabddd30ac89dbd5221dee849f5b5e99183f3a07bdb1fb",
+      "archive_prefix": "tmath-07d318749f99f6fb876d94191fb816595eb32eb3",
+      "directory": "tdesktop-7.5.1-full/tdesktop-rust/tmath",
+      "revision": "07d318749f99f6fb876d94191fb816595eb32eb3"
+    },
+    {
+      "name": "tmarkdown",
+      "filename": "tmarkdown.tar.gz",
+      "url": "https://codeload.github.com/desktop-app/tmarkdown/tar.gz/dd7cf4866be733acc1e22becc257143f4720c198",
+      "sha256": "c4568ae93feb714d717d046918a002a077ff4a5eebb8d9471cdfbe8968bdbaeb",
+      "archive_prefix": "tmarkdown-dd7cf4866be733acc1e22becc257143f4720c198",
+      "directory": "tdesktop-7.5.1-full/tdesktop-rust/tmarkdown",
+      "revision": "dd7cf4866be733acc1e22becc257143f4720c198"
+    }
+  ],
+  "wallet_patch": {
+    "name": "wallet-engine.patch",
+    "filename": "wallet-engine.patch",
+    "url": "https://raw.githubusercontent.com/desktop-app/patches/cb0462cbe5e54f7db94d91a5986ecd32ce65943b/wallet-engine.patch",
+    "sha256": "47dcde3477e056de86ba13c8cf55eadf4b1309d0e904bbe06ab0592f0fbe2cfe",
+    "revision": "cb0462cbe5e54f7db94d91a5986ecd32ce65943b"
+  }
+}
