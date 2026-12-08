@@ -1,0 +1,57 @@
+diff --git a/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/src/header.cpp b/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/src/header.cpp
+--- a/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/src/header.cpp
++++ b/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/src/header.cpp
+@@ -132,21 +132,27 @@
+   uint8_t encode() const { return (kid.encode() << 4) | ctr.encode(); }
+ };
+ 
++static owned_bytes<Header::max_size>
++encode_header(KeyID key_id, Counter counter)
++{
++  const auto cfg = ConfigByte{ key_id, counter };
++  auto storage = owned_bytes<Header::max_size>(cfg.encoded_size());
++  storage[0] = cfg.encode();
++
++  const auto encoded = output_bytes(storage);
++  const auto after_cfg = encoded.subspan(1);
++  encode_uint(key_id, after_cfg.subspan(0, cfg.kid.value_size()));
++
++  const auto after_kid = after_cfg.subspan(cfg.kid.value_size());
++  encode_uint(counter, after_kid.subspan(0, cfg.ctr.value_size()));
++  return storage;
++}
++
+ Header::Header(KeyID key_id_in, Counter counter_in)
+   : key_id(key_id_in)
+   , counter(counter_in)
+-{
+-  const auto cfg = ConfigByte{ key_id, counter };
+-
+-  _encoded[0] = cfg.encode();
+-  _encoded.resize(cfg.encoded_size());
+-
+-  const auto encoded = output_bytes(_encoded);
+-  const auto after_cfg = encoded.subspan(1);
+-  encode_uint(key_id, after_cfg.subspan(0, cfg.kid.value_size()));
+-
+-  const auto after_kid = after_cfg.subspan(cfg.kid.value_size());
+-  encode_uint(counter, after_kid.subspan(0, cfg.ctr.value_size()));
++  , _encoded(encode_header(key_id, counter))
++{
+ }
+ 
+ Result<Header>
+diff --git a/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/include/sframe/vector.h b/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/include/sframe/vector.h
+--- a/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/include/sframe/vector.h
++++ b/Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/include/sframe/vector.h
+@@ -150,9 +150,7 @@
+ 
+   void append(span<const T> content)
+   {
+-    const auto start = this->size();
+-    this->resize(start + content.size());
+-    std::copy(content.begin(), content.end(), this->begin() + start);
++    parent::insert(parent::end(), content.begin(), content.end());
+   }
+ 
+   operator span<const T>() const

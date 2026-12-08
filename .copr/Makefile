@@ -23,5 +23,6 @@ srpm:
 	trap 'rm -rf -- "$$topdir"' EXIT; \
 	version=$$(rpmspec -q --srpm --qf '%{version}' "$$spec_file"); \
 	python3 "$(package_dir)/download-sources.py" --version "$$version" --sourcedir "$$topdir/SOURCES"; \
+	cp -- "$(package_dir)/sframe-gcc16-vector-operations.patch" "$$topdir/SOURCES/"; \
 	rpmbuild -bs --nodeps --define "_topdir $$topdir" "$$spec_file"; \
 	mv -- "$$topdir"/SRPMS/*.src.rpm "$(outdir)/"

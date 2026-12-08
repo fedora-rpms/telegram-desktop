@@ -11,7 +11,7 @@
 
 Name: telegram-desktop
 Version: 7.5.1
-Release: 1%{?dist}
+Release: 2%{?dist}
 
 # Application and 3rd-party modules licensing:
 # * Telegram Desktop - GPL-3.0-or-later with OpenSSL exception -- main tarball;
@@ -44,6 +44,7 @@ Summary: Telegram Desktop official messaging app
 Source0: %{appname}-%{version}-full.tar.zst
 Source1: %{appname}-%{version}-build-deps.tar.zst
 Source2: sources-%{version}.json
+Patch0: sframe-gcc16-vector-operations.patch
 
 # Telegram Desktop require more than 8 GB of RAM on linking stage.
 ExclusiveArch: x86_64 aarch64
@@ -224,6 +225,7 @@ channels for broadcasting to unlimited audiences.
 
 %prep
 %setup -q -n %{appname}-%{version}-full -a 1
+%patch -P 0 -p1
 cp -p Telegram/ThirdParty/tg_owt/src/third_party/sframe/src/LICENSE LICENSE.sframe
 
 %build
@@ -287,8 +289,6 @@ cd %{_builddir}/%{appname}-%{version}-full
     -DDESKTOP_APP_USE_PACKAGED_FONTS:BOOL=OFF \
     -DDESKTOP_APP_USE_PANGO:BOOL=ON \
     -DDESKTOP_APP_DISABLE_PRIVATE_QT_API:BOOL=OFF \
-    -DDESKTOP_APP_DISABLE_WAYLAND_INTEGRATION:BOOL=OFF \
-    -DDESKTOP_APP_DISABLE_X11_INTEGRATION:BOOL=OFF \
     -DDESKTOP_APP_DISABLE_CRASH_REPORTS:BOOL=ON \
     -DDESKTOP_APP_DISABLE_AUTOUPDATE:BOOL=ON \
     -DDESKTOP_APP_DISABLE_QT_PLUGINS:BOOL=ON
@@ -315,6 +315,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_metainfodir}/*.metainfo.xml
 
 %changelog
+* Tue Dec 08 2026 Codex <codex@openai.com> - 7.5.1-2
+- Use direct vector operations for SFrame header encoding and appending.
+- Remove unused X11 and Wayland integration flags.
+
 * Mon Dec 07 2026 Vertigo.Red <43450651+vertigo-red@users.noreply.github.com> - 7.5.1-1
 - Update to Telegram Desktop 7.5.1 and the release-pinned tg_owt and SFrame.
 - Add TinyASR, TinyLID, tmath and tmarkdown to the offline Rust build.
