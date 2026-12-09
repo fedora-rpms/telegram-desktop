@@ -1,4 +1,4 @@
-# Telegram Desktop 7.5.1 for Fedora Copr
+# Telegram Desktop 7.5.2 for Fedora Copr
 
 ## Build from Git in Copr
 
@@ -17,14 +17,14 @@ in the binary RPM build chroots. The SRPM includes both source archives.
 
 ## Source preparation
 
-`download-sources.py` reads `sources-7.5.1.json` and verifies the SHA-256 of
+`download-sources.py` reads `sources-7.5.2.json` and verifies the SHA-256 of
 each downloaded archive and patch. It creates these `Source` files for the spec:
 
 | File | Contents |
 | --- | --- |
-| `tdesktop-7.5.1-full.tar.zst` | Official full release, repacked without the unused bundled system libraries and platform-specific binaries |
-| `tdesktop-7.5.1-build-deps.tar.zst` | `tg_owt` with its release-pinned submodules, the Rust library sources, the complete Cargo vendor tree and license notices |
-| `sources-7.5.1.json` | Upstream revisions, URLs and expected SHA-256 checksums |
+| `tdesktop-7.5.2-full.tar.zst` | Official full release, repacked without the unused bundled system libraries and platform-specific binaries |
+| `tdesktop-7.5.2-build-deps.tar.zst` | `tg_owt` with its release-pinned submodules, the Rust library sources, the complete Cargo vendor tree and license notices |
+| `sources-7.5.2.json` | Upstream revisions, URLs and expected SHA-256 checksums |
 
 The Rust library combines `tlottie`, patched `wallet-engine`, TinyASR,
 TinyLID, `tmath` and `tmarkdown`. The speech recognition and language
@@ -61,5 +61,5 @@ release tag for dependency pins. Update the spec version, the matching JSON
 manifest and any affected Cargo lockfiles together. The widget lockfile comes
 from the release archive.
 
-[Telegram Desktop v7.5.1 release](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.1) ·
-[Upstream Linux build recipe](https://github.com/telegramdesktop/tdesktop/blob/v7.5.1/Telegram/build/docker/centos_env/Dockerfile)
+[Telegram Desktop v7.5.2 release](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.2) ·
+[Upstream Linux build recipe](https://github.com/telegramdesktop/tdesktop/blob/v7.5.2/Telegram/build/docker/centos_env/Dockerfile)

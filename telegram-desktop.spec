@@ -4,14 +4,14 @@
 
 %global appname tdesktop
 
-%global owt_ver git20261201
+%global owt_ver git20261208
 
 # Reducing debuginfo verbosity...
 %global optflags %(echo %{optflags} | sed 's/-g /-g1 /')
 
 Name: telegram-desktop
-Version: 7.5.1
-Release: 2%{?dist}
+Version: 7.5.2
+Release: 1%{?dist}
 
 # Application and 3rd-party modules licensing:
 # * Telegram Desktop - GPL-3.0-or-later with OpenSSL exception -- main tarball;
@@ -191,7 +191,7 @@ Provides: telegram%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 Provides: bundled(tg_owt) = 0~%{owt_ver}
 Provides: bundled(abseil-cpp)
 Provides: bundled(libyuv)
-Provides: bundled(libsrtp)
+Provides: bundled(libsrtp) = 2.8.3
 Provides: bundled(sframe) = 0~git6a37f061
 Provides: bundled(usrsctp)
 Provides: bundled(cld3) = 3.0.13~gitb48dc46
@@ -315,6 +315,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_metainfodir}/*.metainfo.xml
 
 %changelog
+* Wed Dec 09 2026 Codex <codex@openai.com> - 7.5.2-1
+- Update to Telegram Desktop 7.5.2 and its pinned tg_owt and libSRTP 2.8.3.
+- Refresh the wallet-engine patch and Rust lockfiles from the release recipe.
+
 * Tue Dec 08 2026 Codex <codex@openai.com> - 7.5.1-2
 - Use direct vector operations for SFrame header encoding and appending.
 - Remove unused X11 and Wayland integration flags.
