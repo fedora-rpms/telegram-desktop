@@ -153,6 +153,16 @@ def collect_licenses(rustroot, mainroot):
     shutil.copytree(rustroot / "tmath/replay/fonts/licences",
                     destination / "tmath/font-licences")
 
+    # Keep every component's license paths and store identical files only once.
+    licenses_by_content = {}
+    for path in sorted(destination.rglob("*")):
+        if not path.is_file():
+            continue
+        original = licenses_by_content.setdefault(path.read_bytes(), path)
+        if path != original:
+            path.unlink()
+            path.symlink_to(os.path.relpath(original, path.parent))
+
 
 def vendor_rust(mainroot, patch, workdir):
     rustroot = mainroot / "tdesktop-rust"

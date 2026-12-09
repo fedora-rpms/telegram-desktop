@@ -11,7 +11,7 @@
 
 Name: telegram-desktop
 Version: 7.5.2
-Release: 1%{?dist}
+Release: 2%{?dist}
 
 # Application and 3rd-party modules licensing:
 # * Telegram Desktop - GPL-3.0-or-later with OpenSSL exception -- main tarball;
@@ -315,6 +315,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_metainfodir}/*.metainfo.xml
 
 %changelog
+* Wed Dec 09 2026 Codex <codex@openai.com> - 7.5.2-2
+- Deduplicate identical license files while keeping the component paths.
+
 * Wed Dec 09 2026 Codex <codex@openai.com> - 7.5.2-1
 - Update to Telegram Desktop 7.5.2 and its pinned tg_owt and libSRTP 2.8.3.
 - Refresh the wallet-engine patch and Rust lockfiles from the release recipe.
