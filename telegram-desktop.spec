@@ -4,14 +4,14 @@
 
 %global appname tdesktop
 
-%global owt_ver git20261208
+%global owt_ver git20261209
 
 # Reducing debuginfo verbosity...
 %global optflags %(echo %{optflags} | sed 's/-g /-g1 /')
 
 Name: telegram-desktop
-Version: 7.5.2
-Release: 2%{?dist}
+Version: 7.5.3
+Release: 1%{?dist}
 
 # Application and 3rd-party modules licensing:
 # * Telegram Desktop - GPL-3.0-or-later with OpenSSL exception -- main tarball;
@@ -148,6 +148,7 @@ BuildRequires: zstd
 ## Build-time openh264 is satisfied by Fedora's noopenh264 stub. The real
 ## Cisco library can replace it on the user's system at run time.
 #####################################################################
+BuildRequires: pkgconfig(dav1d)
 BuildRequires: pkgconfig(openh264)
 BuildRequires: libjpeg-turbo-devel
 BuildRequires: pkgconfig(libpipewire-0.3)
@@ -315,6 +316,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_metainfodir}/*.metainfo.xml
 
 %changelog
+* Sun Dec 20 2026 Codex <codex@openai.com> - 7.5.3-1
+- Update Telegram Desktop to 7.5.3 and use system dav1d for tg_owt AV1 decoding.
+- Refresh the wallet-engine patch and pin the Rust url crate to 2.5.9.
+
 * Wed Dec 09 2026 Codex <codex@openai.com> - 7.5.2-2
 - Deduplicate identical license files while keeping the component paths.
 
