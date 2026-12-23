@@ -10,7 +10,7 @@
 %global optflags %(echo %{optflags} | sed 's/-g /-g1 /')
 
 Name: telegram-desktop
-Version: 7.5.3
+Version: 7.5.4
 Release: 1%{?dist}
 
 # Application and 3rd-party modules licensing:
@@ -316,6 +316,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_metainfodir}/*.metainfo.xml
 
 %changelog
+* Wed Dec 23 2026 Codex <codex@openai.com> - 7.5.4-1
+- Update Telegram Desktop to 7.5.4 and sync TinyASR and patches with upstream.
+
 * Sun Dec 20 2026 Codex <codex@openai.com> - 7.5.3-1
 - Update Telegram Desktop to 7.5.3 and use system dav1d for tg_owt AV1 decoding.
 - Refresh the wallet-engine patch and pin the Rust url crate to 2.5.9.
