@@ -205,19 +205,18 @@ def vendor_rust(mainroot, patch, workdir):
         "CARGO_HTTP_TIMEOUT": "180",
         "CARGO_REGISTRIES_CRATES_IO_PROTOCOL": "sparse",
     })
-    subprocess.run(
+    vendor = subprocess.run(
         ["cargo", "vendor", "--locked", "--versioned-dirs",
          "--manifest-path", str(cargo_manifests[0]),
          "--sync", str(cargo_manifests[1]), "--sync", str(cargo_manifests[2]),
-         str(rustroot / "vendor")],
-        cwd=mainroot, env=environment, check=True, stdout=subprocess.DEVNULL,
+         str(rustroot.relative_to(mainroot) / "vendor")],
+        cwd=mainroot, env=environment, check=True, stdout=subprocess.PIPE, text=True,
     )
+    # Keep Cargo's Git and registry replacements relocatable for the RPM build.
     # This parent config is also discovered from CMake's widget build directory.
     (mainroot / ".cargo").mkdir()
     (mainroot / ".cargo/config.toml").write_text(
-        '[source.crates-io]\nreplace-with = "vendored-sources"\n\n'
-        '[source.vendored-sources]\ndirectory = "tdesktop-rust/vendor"\n\n'
-        '[net]\noffline = true\n'
+        vendor.stdout.rstrip() + "\n\n[net]\noffline = true\n"
     )
     environment["CARGO_HOME"] = str(workdir / "cargo-offline-check")
     environment["CARGO_NET_OFFLINE"] = "true"
